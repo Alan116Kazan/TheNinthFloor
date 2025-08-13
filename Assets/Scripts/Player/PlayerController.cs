@@ -11,9 +11,9 @@ public class PlayerController : MonoBehaviour
     public float gravity = -9.81f;
 
     [Header("References")]
-    public Transform cameraHolder;
-
+    public Transform cameraHolder; // Cinemachine CameraTarget
     private CharacterController controller;
+
     private Vector2 moveInput;
     private Vector3 velocity;
     private bool isSprinting;
@@ -24,6 +24,7 @@ public class PlayerController : MonoBehaviour
         controller = GetComponent<CharacterController>();
     }
 
+    #region Input Callbacks
     public void OnMove(InputAction.CallbackContext context)
     {
         moveInput = context.ReadValue<Vector2>();
@@ -42,15 +43,27 @@ public class PlayerController : MonoBehaviour
             velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
         }
     }
+    #endregion
 
     private void Update()
     {
+        // Проверка на землю
         isGrounded = controller.isGrounded;
         if (isGrounded && velocity.y < 0) velocity.y = -2f;
 
-        Vector3 move = transform.right * moveInput.x + transform.forward * moveInput.y;
+        // Направление движения по камере (горизонталь)
+        Vector3 forward = cameraHolder.forward;
+        forward.y = 0;
+        forward.Normalize();
+
+        Vector3 right = cameraHolder.right;
+        right.y = 0;
+        right.Normalize();
+
+        Vector3 move = forward * moveInput.y + right * moveInput.x;
         controller.Move(move * (isSprinting ? sprintSpeed : walkSpeed) * Time.deltaTime);
 
+        // Гравитация и прыжок
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
     }
